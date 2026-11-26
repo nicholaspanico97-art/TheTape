@@ -76,6 +76,11 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
 #story p{font:600 clamp(17px,3vw,24px)/1.5 var(--body);max-width:36ch;text-align:center;margin:0}
 #story p b{display:block;font:800 12px var(--body);letter-spacing:.2em;color:var(--blood);margin-bottom:6px}
 #story small{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:var(--dim);font:600 11px var(--body);letter-spacing:.18em}
+.diff{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.dbtn{font:800 12px var(--body);letter-spacing:.12em;background:#14161b;color:var(--dim);border:1px solid #2e313a;border-radius:6px;padding:8px 14px;cursor:pointer}
+.dbtn.on{background:var(--neon);color:#0b0d07;border-color:var(--neon)}
+.dbtn:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+.dnote{font:12px var(--body);color:var(--dim);margin-top:-8px}
 #loading{font:600 13px var(--body);color:var(--dim)}
 @media (max-width:700px){ #count{min-width:150px;padding:8px 10px} #list{font-size:11px} #bars{width:130px} #sub{font-size:16px;bottom:calc(170px + env(safe-area-inset-bottom,0px))} #hint{display:none} }
 @media (prefers-reduced-motion:reduce){ #redflash{transition:none} }
@@ -96,7 +101,7 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
 <div id="prompt" class="ui" hidden></div>
 <div id="sub" class="ui"><b>KING FERDINAND</b><span id="subT"></span></div>
 <div id="toast" class="ui"><strong id="toastT"></strong><span id="toastS"></span></div>
-<div id="hint" class="ui" hidden>Click to look around · WASD move · Shift run · F torch · E pick up · Don't stare at him</div>
+<div id="hint" class="ui" hidden>Click to look around · WASD move · Shift run · F torch · E pick up · Don't stare at the legs</div>
 <div id="touch" class="ui" hidden>
   <div id="lookpad"></div>
   <div id="stick"><div id="knob"></div></div>
@@ -111,7 +116,7 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
   <div class="card">
     <div class="kicker">THE OLD MOTOR PARK · 02:13 AM</div>
     <h1 class="logo">SKOOCHIES</h1>
-    <p class="lore">They say <em>King Ferdinand</em>, the most notorious area boss this side of the lagoon, died with a cup of skoochies in his hand. He never finished it. Now Mama Skoochies is sick, the whole area is dry, and only you know the recipe. The <em>8 ingredients</em> are scattered around his old motor park. His ghost still walks there, and he does not like visitors.</p>
+    <p class="lore">They say <em>King Ferdinand</em>, the most notorious area boss this side of the lagoon, died with a cup of skoochies in his hand. He never finished it. All that remains of him now is <em>his legs</em>, still in his favourite sandals, still walking his old motor park. Mama Skoochies is sick, the whole area is dry, and only you know the recipe. The <em>8 ingredients</em> are scattered around the park. The legs do not like visitors.</p>
     <div class="keys">
       <kbd>WASD / ARROWS</kbd><span>Waka</span>
       <kbd>MOUSE</kbd><span>Look (click to lock)</span>
@@ -119,7 +124,9 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
       <kbd>F</kbd><span>Phone torch</span>
       <kbd>E / CLICK</kbd><span>Pick up ingredient</span>
     </div>
-    <p class="lore" style="font-size:13px;color:var(--dim)">Rule of the area: <b style="color:var(--blood)">no look am for face.</b> The longer you stare, the more the static takes you. Headphones recommended.</p>
+    <p class="lore" style="font-size:13px;color:var(--dim)">Rule of the area: <b style="color:var(--blood)">no look the legs.</b> The longer you stare, the more the static takes you. Listen for the <em>flap flap</em> of his sandals. Headphones recommended.</p>
+    <div class="diff" role="radiogroup" aria-label="Difficulty"><button class="dbtn" id="dEasy" data-d="easy" role="radio" aria-checked="false">EASY</button><button class="dbtn on" id="dNormal" data-d="normal" role="radio" aria-checked="true">NORMAL</button><button class="dbtn" id="dHard" data-d="hard" role="radio" aria-checked="false">HARD</button></div>
+    <div class="dnote" id="diffNote">Hard but fair. If the legs catch you, you can retry and keep your ingredients.</div>
     <button class="go" id="startBtn">ENTER THE PARK</button>
     <div id="loading">Loading the area…</div>
   </div>
@@ -127,9 +134,9 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
 
 <div id="over" class="screen" hidden>
   <div class="card">
-    <h2 class="big">FERDINAND DON COLLECT AM</h2>
+    <h2 class="big">YOU DON CHOP KICK</h2>
     <p class="lore" id="overP"></p>
-    <div class="row"><button class="go" id="retryBtn">TRY AGAIN</button></div>
+    <div class="row"><button class="go" id="retryBtn">TRY AGAIN</button><button class="go alt" id="restartBtn">START OVER</button></div>
   </div>
 </div>
 
@@ -163,14 +170,22 @@ const CFG = {
   ferdinandLines: [ // said when you pick up ingredient #1, #2, ...
     'Who send you come my area?',
     'That bottle na my own. Drop am.',
-    'I dey see you o. I always dey see you.',
+    'I no get eye again, but I dey see you o.',
     'You think say that small torchlight go save you?',
     'Na half cup of skoochies kill me. You wan finish am for me?',
-    'My boys dey everywhere. Even the ones wey don die.',
+    'My boys dey everywhere. Even the ones wey only their leg remain.',
     'One more... then you and me go yarn.',
     'Bring am come. Make we drink together. FOREVER.',
   ],
-  ferdinandTaunts: ['Shhhh...', 'AREA!!!', 'Who be that?!', 'I smell gin...', 'Ferdinand never die!', 'You dey hide? I dey seek.', 'This na my park.', 'Oya come here...'],
+  ferdinandTaunts: ['*flap... flap... flap...*', 'AREA!!!', 'Who be that?!', 'I smell gin...', 'Ferdinand never die! Na only my body comot.', 'Na only my leg remain, but e reach to catch you.', 'These sandals na original Aba make. Dem no dey tear.', 'This na my park.', 'Oya come here...'],
+  // How aggressive the legs are on each difficulty. agg scales his speed, teleports and how fast staring fills your fear.
+  difficulty: {
+    easy:   { agg: .7,   note: 'Slower legs, forgiving stares. For people who came for the story.' },
+    normal: { agg: 1,    note: 'Hard but fair. If the legs catch you, you can retry and keep your ingredients.' },
+    hard:   { agg: 1.35, note: 'The legs dey vex. Faster, closer, less forgiving.' },
+  },
+  // Tuning (Normal). The legs never glide faster than you walk (3.3 m/s), and only teleport to close distance, never right beside you.
+  ai: { grace: 20, retryGrace: 10, catchDist: 1.2, glideBase: .45, glidePer: .2, huntGlide: 2.2, tpBase: 16, tpPer: 1.3, tpMin: 6, huntTp: 6, distBase: 26, distPer: 2.3, distMin: 8, huntDist: 7, fearBase: 6, fearNear: 45, fearRegen: 11 },
 };
 
 // =====================================================================
@@ -254,7 +269,7 @@ for (const [x, z, w, d] of [[0, -HALF, HALF * 2, .3], [0, HALF, HALF * 2, .3], [
   const m = addBox(x, z, w, 3.2, d, lam({ map: (() => { const t = T.zinc.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(Math.max(w, d) / 3, 1); return t; })() }));
 }
 addPlane(0, 2, -HALF + .2, 8, 3, graffitiTex('KING FERDINAND\nRULES HERE'));
-addPlane(-HALF + .2, 2, 10, 8, 3, graffitiTex('NO LOOK\nAM FOR FACE', '#e8e2d0'), Math.PI / 2);
+addPlane(-HALF + .2, 2, 10, 8, 3, graffitiTex('NO LOOK\nTHE LEGS', '#e8e2d0'), Math.PI / 2);
 addPlane(HALF - .2, 2, -18, 8, 3, graffitiTex('AREA NO\nDEY SLEEP'), -Math.PI / 2);
 
 // Builders for landmarks. Each returns the spot where an ingredient can be hidden.
@@ -338,50 +353,78 @@ function makeItem(ing) {
 }
 
 // ---------------------------------------------------------------- KING FERDINAND
-function drawFerdinand(g, w, h, face) {
+function drawLegs(g, w, h, step) {
+  g.clearRect(0, 0, w, h);
+  const cx = w / 2, skin = '#4a2f1f';
+  for (const s of [-1, 1]) {
+    const lift = (s === 1 ? step : 0) * h * .035, x = cx + s * 32 + (s === 1 ? step * 4 : 0);
+    g.save(); g.translate(0, -lift);
+    // the leg: fades into nothing at the thigh
+    const gr = g.createLinearGradient(0, 0, 0, h * .3); gr.addColorStop(0, 'rgba(43,26,17,0)'); gr.addColorStop(1, skin);
+    g.shadowColor = 'rgba(170,225,255,.95)'; g.shadowBlur = 16;
+    g.fillStyle = gr; g.beginPath();
+    g.moveTo(x - 27, 0); g.lineTo(x + 27, 0);
+    g.quadraticCurveTo(x + 25, h * .25, x + 18, h * .44);
+    g.quadraticCurveTo(x + 26, h * .58, x + 14, h * .8);
+    g.lineTo(x + 11, h * .87); g.lineTo(x - 11, h * .87);
+    g.quadraticCurveTo(x - 22, h * .6, x - 18, h * .44);
+    g.quadraticCurveTo(x - 25, h * .25, x - 27, 0); g.fill(); g.fill(); g.shadowBlur = 0;
+    const hl = g.createLinearGradient(x - 20, 0, x + 20, 0); hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.7, 'rgba(255,230,210,.16)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = hl; g.fillRect(x - 22, h * .2, 44, h * .65);
+    // ghost wisps at the top
+    g.strokeStyle = 'rgba(200,215,225,.35)'; g.lineWidth = 3;
+    for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(x - 18 + i * 18, h * .1); g.quadraticCurveTo(x - 26 + i * 18, h * .04, x - 14 + i * 18, 0); g.stroke(); }
+    // ashy knee (the inside joke inside the inside joke)
+    g.fillStyle = 'rgba(205,195,180,.38)'; g.beginPath(); g.ellipse(x, h * .45, 13, 9, 0, 0, 7); g.fill();
+    // leg hair
+    g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 1;
+    for (let i = 0; i < 14; i++) { const hy = h * (.5 + (i % 7) * .045), hx = x - 10 + (i * 7) % 20; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + 2, hy - 4); g.stroke(); }
+    if (s === -1) { g.strokeStyle = 'rgba(150,90,70,.7)'; g.lineWidth = 2; g.beginPath(); g.moveTo(x - 8, h * .6); g.lineTo(x + 6, h * .66); g.stroke(); } // old scar
+    // foot, front view
+    g.fillStyle = skin; g.beginPath(); g.moveTo(x - 11, h * .86); g.lineTo(x + 11, h * .86); g.quadraticCurveTo(x + 22, h * .93, x + 20, h * .965); g.lineTo(x - 20, h * .965); g.quadraticCurveTo(x - 22, h * .93, x - 11, h * .86); g.fill();
+    for (let t = 0; t < 5; t++) { const tx = x - 15 + t * 7.5; g.fillStyle = skin; g.beginPath(); g.arc(tx, h * .962, t === (s === 1 ? 0 : 4) ? 4.6 : 3.6, 0, 7); g.fill(); g.fillStyle = 'rgba(225,210,190,.7)'; g.beginPath(); g.arc(tx, h * .958, 1.6, 0, 7); g.fill(); }
+    // the sandals: crossed leather straps, thick sole
+    g.fillStyle = '#5a3418'; g.fillRect(x - 23, h * .968, 46, h * .028);
+    g.fillStyle = '#3a210f'; g.fillRect(x - 23, h * .99, 46, h * .008);
+    g.fillStyle = '#8b5a2b';
+    g.save(); g.translate(x, h * .915); g.rotate(.5); g.fillRect(-20, -4, 40, 8); g.rotate(-1); g.fillRect(-20, -4, 40, 8); g.restore();
+    g.strokeStyle = 'rgba(240,220,170,.6)'; g.setLineDash([2, 3]); g.lineWidth = 1; g.beginPath(); g.moveTo(x - 17, h * .9); g.lineTo(x + 17, h * .93); g.moveTo(x + 17, h * .9); g.lineTo(x - 17, h * .93); g.stroke(); g.setLineDash([]);
+    g.restore();
+  }
+}
+function drawSole(g, w, h) {
   g.clearRect(0, 0, w, h);
   const cx = w / 2;
-  // ghost legs: fading wisps
-  const lg = g.createLinearGradient(0, h * .55, 0, h); lg.addColorStop(0, 'rgba(190,205,215,.85)'); lg.addColorStop(1, 'rgba(190,205,215,0)');
-  g.fillStyle = lg;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(cx + s * 10, h * .56); g.quadraticCurveTo(cx + s * 34, h * .78, cx + s * 18 + Math.sin(s) * 10, h * .99); g.lineTo(cx + s * 40, h * .99); g.quadraticCurveTo(cx + s * 52, h * .75, cx + s * 44, h * .56); g.fill(); }
-  // shorts (denim)
-  g.fillStyle = 'rgba(40,62,98,.95)'; g.fillRect(cx - 46, h * .5, 92, h * .1);
-  // torso: white singlet over dark skin, long arms
-  g.fillStyle = '#2a1a12';
-  g.beginPath(); g.moveTo(cx - 62, h * .24); g.quadraticCurveTo(cx - 96, h * .45, cx - 82, h * .66); g.lineTo(cx - 70, h * .66); g.quadraticCurveTo(cx - 74, h * .45, cx - 46, h * .3); g.fill();
-  g.beginPath(); g.moveTo(cx + 62, h * .24); g.quadraticCurveTo(cx + 96, h * .45, cx + 82, h * .66); g.lineTo(cx + 70, h * .66); g.quadraticCurveTo(cx + 74, h * .45, cx + 46, h * .3); g.fill();
-  // fingers
-  for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { g.fillRect(cx + s * 76 - 6 + i * 4 * s, h * .66, 3, 18 + i % 2 * 6); }
-  g.fillStyle = '#2a1a12'; g.beginPath(); g.ellipse(cx, h * .33, 64, 70, 0, 0, 7); g.fill();
-  g.fillStyle = 'rgba(235,235,225,.95)'; g.beginPath(); g.moveTo(cx - 44, h * .26); g.lineTo(cx - 30, h * .26); g.quadraticCurveTo(cx, h * .33, cx + 30, h * .26); g.lineTo(cx + 44, h * .26); g.lineTo(cx + 50, h * .51); g.lineTo(cx - 50, h * .51); g.fill();
-  g.fillStyle = 'rgba(140,40,30,.5)'; g.beginPath(); g.ellipse(cx + 18, h * .42, 10, 14, .3, 0, 7); g.fill(); // old stain
-  // gold chains
-  g.strokeStyle = '#e8b931'; g.lineWidth = 5; for (let i = 0; i < 2; i++) { g.beginPath(); g.arc(cx, h * .22 + i * 12, 34 + i * 6, .2 * Math.PI, .8 * Math.PI); g.stroke(); }
-  g.fillStyle = '#e8b931'; g.font = 'bold 22px Impact'; g.textAlign = 'center'; g.fillText('KF', cx, h * .33);
-  // head
-  g.fillStyle = '#24160f'; g.beginPath(); g.ellipse(cx, h * .13, 34, 40, 0, 0, 7); g.fill();
-  g.fillRect(cx - 14, h * .17, 28, 24);
-  // sunglasses
-  g.fillStyle = '#050505'; g.fillRect(cx - 32, h * .105, 64, 15); g.beginPath(); g.ellipse(cx - 15, h * .118, 15, 10, 0, 0, 7); g.ellipse(cx + 15, h * .118, 15, 10, 0, 0, 7); g.fill();
-  g.fillStyle = face ? '#ff2020' : '#c0101a'; g.shadowColor = '#ff0000'; g.shadowBlur = 16;
-  g.beginPath(); g.arc(cx - 15, h * .12, face ? 5 : 3.5, 0, 7); g.arc(cx + 15, h * .12, face ? 5 : 3.5, 0, 7); g.fill(); g.shadowBlur = 0;
-  // grin with gold tooth
-  g.fillStyle = '#0a0505'; g.beginPath(); g.ellipse(cx, h * .165, face ? 22 : 16, face ? 9 : 5, 0, 0, Math.PI); g.fill();
-  g.fillStyle = '#eee'; for (let i = -3; i <= 3; i++) g.fillRect(cx + i * 5 - 2, h * .166, 4, 4); g.fillStyle = '#e8b931'; g.fillRect(cx + 4, h * .166, 4, 5);
-  // crown, tilted
-  g.save(); g.translate(cx + 6, h * .055); g.rotate(.22); g.fillStyle = '#e8b931';
-  g.beginPath(); g.moveTo(-26, 10); g.lineTo(-26, -10); g.lineTo(-14, 2); g.lineTo(0, -16); g.lineTo(14, 2); g.lineTo(26, -10); g.lineTo(26, 10); g.fill();
-  g.fillStyle = '#c0101a'; g.beginPath(); g.arc(0, 4, 4, 0, 7); g.fill(); g.restore();
-  // empty cup in hand
-  g.fillStyle = 'rgba(230,240,255,.8)'; g.fillRect(cx + 74, h * .64, 16, 20); g.fillStyle = 'rgba(155,225,93,.6)'; g.fillRect(cx + 75, h * .675, 14, 4);
+  g.strokeStyle = 'rgba(255,255,255,.25)'; g.lineWidth = 3;
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * 150, h / 2 + Math.sin(a) * 200); g.lineTo(cx + Math.cos(a) * 190, h / 2 + Math.sin(a) * 240); g.stroke(); }
+  // sole outline (wide at the toes, narrow at the heel)
+  g.fillStyle = '#2e1c10'; g.beginPath();
+  g.moveTo(cx, 18); g.bezierCurveTo(cx + 130, 20, cx + 135, 170, cx + 95, 250); g.bezierCurveTo(cx + 70, 310, cx + 95, 380, cx + 55, 410);
+  g.bezierCurveTo(cx + 20, 432, cx - 20, 432, cx - 55, 410); g.bezierCurveTo(cx - 95, 380, cx - 70, 310, cx - 95, 250); g.bezierCurveTo(cx - 135, 170, cx - 130, 20, cx, 18); g.fill();
+  // tread
+  g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4;
+  for (let y = 50; y < 400; y += 18) { g.beginPath(); g.moveTo(cx - 90, y); g.lineTo(cx - 70, y + 8); g.lineTo(cx - 50, y); g.lineTo(cx - 30, y + 8); g.lineTo(cx - 10, y); g.lineTo(cx + 10, y + 8); g.lineTo(cx + 30, y); g.lineTo(cx + 50, y + 8); g.lineTo(cx + 70, y); g.lineTo(cx + 90, y + 8); g.stroke(); }
+  // straps peeking out at the sides
+  g.fillStyle = '#8b5a2b'; g.fillRect(cx - 132, 120, 22, 40); g.fillRect(cx + 110, 120, 22, 40);
+  // embossing
+  g.fillStyle = 'rgba(232,210,160,.9)'; g.textAlign = 'center'; g.font = 'bold 30px Impact, sans-serif';
+  g.fillText('MADE IN ABA', cx, 190); g.font = 'bold 20px Impact, sans-serif'; g.fillText('ORIGINAL · SIZE 46', cx, 222); g.fillText('K.F.', cx, 330);
+  // gum
+  g.fillStyle = '#e57399'; g.beginPath(); g.ellipse(cx + 40, 280, 16, 10, .4, 0, 7); g.fill();
+  for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(120,80,50,${Math.random() * .6})`; g.fillRect(cx - 100 + Math.random() * 200, 40 + Math.random() * 360, 4, 4); }
 }
-const ferdCanvas = document.createElement('canvas'); ferdCanvas.width = 256; ferdCanvas.height = 560;
-const ferdTex = new THREE.CanvasTexture(ferdCanvas); drawFerdinand(ferdCanvas.getContext('2d'), 256, 560, false);
-const ferd = new THREE.Sprite(new THREE.SpriteMaterial({ map: ferdTex, transparent: true, fog: true, depthWrite: false }));
-ferd.center.set(.5, 0); ferd.scale.set(1.35, 2.95, 1); scene.add(ferd);
+function legsCanvas(step) { const c = document.createElement('canvas'); c.width = 256; c.height = 384; drawLegs(c.getContext('2d'), 256, 384, step); return new THREE.CanvasTexture(c); }
+const legsTexA = legsCanvas(0), legsTexB = legsCanvas(1);
+const ferd = new THREE.Sprite(new THREE.SpriteMaterial({ map: legsTexA, transparent: true, fog: true, depthWrite: false }));
+ferd.center.set(.5, 0); ferd.scale.set(.98, 1.47, 1); scene.add(ferd);
+const ferdGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9fd8ff, transparent: true, opacity: .22, depthWrite: false, blending: THREE.AdditiveBlending }));
+ferdGlow.center.set(.5, .2); ferdGlow.scale.set(1.8, 2.4, 1); scene.add(ferdGlow);
 const ferdAura = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x220000, transparent: true, opacity: .8, depthWrite: false }));
-ferdAura.center.set(.5, .25); ferdAura.scale.set(3.5, 4.5, 1); scene.add(ferdAura);
+ferdAura.center.set(.5, .3); ferdAura.scale.set(2.2, 2.4, 1); scene.add(ferdAura);
+const soleC = document.createElement('canvas'); soleC.width = 320; soleC.height = 440; drawSole(soleC.getContext('2d'), 320, 440);
+const kick = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(soleC), transparent: true, depthTest: false, fog: false }));
+kick.renderOrder = 999; kick.visible = false; scene.add(kick); let kickT = 0;
+let DIFF = CFG.difficulty.normal;
 
 // ---------------------------------------------------------------- AUDIO
 const A = { ok: false };
@@ -416,6 +459,8 @@ const SFX = {
   scare() { noise(1.4, 'highpass', 600, .9); tone(800, 1.2, 'sawtooth', .35, 90); tone(240, 1.2, 'square', .25, 60); },
   cricket() { for (let i = 0; i < 3; i++) tone(4400, .03, 'sine', .015, 0, i * .06); },
   click() { tone(1200, .03, 'square', .05); },
+  flap(v) { noise(.05, 'highpass', 1700, .32 * v); tone(150, .05, 'square', .05 * v); noise(.04, 'highpass', 2200, .2 * v, .07); },
+  thump() { tone(55, .4, 'sine', .9, 30); noise(.2, 'lowpass', 300, .8); },
   gulp() { for (let i = 0; i < 4; i++) tone(180, .12, 'sine', .3, 90, i * .25); },
   win() { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, .6, 'triangle', .12, 0, i * .12)); },
 };
@@ -427,18 +472,24 @@ const P = { x: 0, z: 2, yaw: 0, pitch: 0, bob: 0, stepAcc: 0 };
 function freshState() {
   return {
     running: false, collected: 0, items: [], battery: 100, stamina: 100, fear: 0, torch: true, time: 0,
-    f: { x: 0, z: -60, active: false, tpTimer: 14, seenFlag: false, lastSeen: 0, visible: false },
+    f: { x: 0, z: -60, active: false, tpTimer: 14, seenFlag: false, stepT: 0, frame: 0 }, grace: CFG.ai.grace,
     staticLvl: 0, looks: 0, lookTime: 0, story: null, ending: false, heart: 0, cricket: 2, subT: 0, toastT: 0, flashT: 0, taunt: 9,
   };
 }
-function setup() {
+function setup(keep) {
+  const prev = S ? S.items : null, prevLooks = S ? S.looks : 0, prevTime = S ? S.time : 0;
   S && S.items.forEach(it => scene.remove(it.mesh));
   S = freshState();
   P.x = 0; P.z = 3; P.yaw = 0; P.pitch = 0;
-  const spots = SPOTS.slice().sort(() => Math.random() - .5).slice(0, CFG.ingredients.length);
-  S.items = CFG.ingredients.map((ing, i) => { const sp = spots[i]; const mesh = makeItem(ing); mesh.position.set(sp.x, .55, sp.z); scene.add(mesh); return { ing, mesh, spot: sp, got: false }; });
+  if (keep && prev && prev.length) {
+    S.items = prev.map(it => { const mesh = makeItem(it.ing); mesh.position.set(it.spot.x, .55, it.spot.z); if (!it.got) scene.add(mesh); return { ing: it.ing, mesh, spot: it.spot, got: it.got }; });
+    S.collected = S.items.filter(it => it.got).length; S.grace = CFG.ai.retryGrace; S.looks = prevLooks; S.time = prevTime;
+  } else {
+    const spots = SPOTS.slice().sort(() => Math.random() - .5).slice(0, CFG.ingredients.length);
+    S.items = CFG.ingredients.map((ing, i) => { const sp = spots[i]; const mesh = makeItem(ing); mesh.position.set(sp.x, .55, sp.z); scene.add(mesh); return { ing, mesh, spot: sp, got: false }; });
+  }
   $('list').innerHTML = CFG.ingredients.map((ing, i) => `<li id="li${i}">${ing.name}</li>`).join('');
-  ferd.visible = false; ferdAura.visible = false;
+  ferd.visible = false; ferdAura.visible = false; ferdGlow.visible = false;
   updateHud();
 }
 
@@ -453,56 +504,60 @@ function updateHud() {
 }
 
 // ---------------------------------------------------------------- GAME FLOW
-function start() {
+function start(keep) {
   audioInit(); if (A.ac && A.ac.state === 'suspended') A.ac.resume();
-  setup(); $('sub').classList.remove('show'); $('toast').classList.remove('show');
+  setup(keep); $('sub').classList.remove('show'); $('toast').classList.remove('show'); kick.visible = false;
   ['title', 'over', 'win'].forEach(id => $(id).hidden = true);
   ['count', 'bars', 'cross'].forEach(id => $(id).hidden = false);
   if (isTouch) $('touch').hidden = false; else $('hint').hidden = false;
+  const go = () => { S.running = true; lockPointer(); toast(S.collected ? `${S.collected}/${CFG.ingredients.length} IN YOUR BAG` : 'FIND 8 INGREDIENTS', S.collected ? 'Find the rest. The legs dey wait.' : 'They glow in the dark. Check the landmarks.', 4); };
+  if (keep && S.collected) return story([`<b>BACK AT MAMA SKOOCHIES' JOINT</b>You wake up next to the bucket with a sandal print on your forehead. "MADE IN ABA". You still have your ${S.collected} ingredient${S.collected > 1 ? 's' : ''}.`], go);
   story([
     '<b>02:13 AM · THE OLD MOTOR PARK</b>Mama Skoochies is sick. The whole area is dry. Customers are crying.',
     '<b>MAMA SKOOCHIES (coughing)</b>"My pikin... the recipe... eight ingredients... all scattered around Ferdinand\'s park..."',
     '<b>MAMA SKOOCHIES</b>"Find them. Bring them back to my bucket. And whatever you do..."',
-    '<b>MAMA SKOOCHIES</b>"...if you see King Ferdinand... <span style=\'color:#ff4d55\'>NO LOOK AM FOR FACE.</span>"',
-  ], () => { S.running = true; lockPointer(); toast('FIND 8 INGREDIENTS', 'They glow in the dark. Check the landmarks.', 4); });
+    '<b>MAMA SKOOCHIES</b>"...if you hear sandals going <i>flap, flap</i> behind you... <span style=\'color:#ff4d55\'>NO LOOK THE LEGS.</span>"',
+  ], go);
 }
 function lockPointer() { if (isTouch) return; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function caught() {
   if (!S.running || S.ending) return;
-  S.running = false; SFX.scare();
-  const f = S.f; ferd.visible = true; const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
-  ferd.position.set(P.x + dir.x * 1.15, -1.45, P.z + dir.z * 1.15); ferd.scale.set(1.6, 3.4, 1); P.pitch = 0; camera.rotation.set(0, P.yaw, 0);
-  drawFerdinand(ferdCanvas.getContext('2d'), 256, 560, true); ferdTex.needsUpdate = true;
-  S.staticLvl = .3; $('redflash').style.opacity = .18;
+  S.running = false; SFX.scare(); SFX.thump();
+  ferd.visible = false; ferdAura.visible = false; ferdGlow.visible = false;
+  P.pitch = 0; camera.rotation.set(0, P.yaw, 0); const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+  kick.position.set(P.x + dir.x * .9, 1.5, P.z + dir.z * .9); kick.scale.set(.1, .14, 1); kick.visible = true; kickT = 0;
+  S.staticLvl = .25; $('redflash').style.opacity = .2;
   setTimeout(() => {
-    $('redflash').style.opacity = 0; document.exitPointerLock && document.exitPointerLock();
+    $('redflash').style.opacity = 0; kick.visible = false; document.exitPointerLock && document.exitPointerLock();
     ['count', 'bars', 'cross', 'prompt', 'touch', 'hint'].forEach(id => $(id).hidden = true);
-    const n = S.collected;
+    const n = S.collected, N = CFG.ingredients.length;
     $('overP').textContent = pick([
-      `King Ferdinand don seize your ingredients. You found ${n} of ${CFG.ingredients.length}. He says you can come and collect them "anytime". Nobody has ever collected anything from Ferdinand.`,
-      `"Who send you?" You never answer. You found ${n} of ${CFG.ingredients.length} ingredients. Mama Skoochies is still sick and the area is still dry.`,
-      `You looked him in the face. Big mistake. ${n} of ${CFG.ingredients.length} ingredients found. Rule of the area: no look am for face.`,
+      `King Ferdinand's legs kicked you clean out of the park. You found ${n} of ${N}. The sandal print go remain for your face for one week.`,
+      `Flap. Flap. FLAP. You never turn in time. ${n} of ${N} ingredients found. Mama Skoochies is still sick and the area is still dry.`,
+      `You stared at the legs. Big mistake. Rule of the area: no look the legs. ${n} of ${N} ingredients found.`,
     ]);
+    $('retryBtn').textContent = n ? `TRY AGAIN · KEEP ${n} INGREDIENT${n > 1 ? 'S' : ''}` : 'TRY AGAIN';
+    $('restartBtn').hidden = !n;
     $('over').hidden = false; S.staticLvl = 0;
-    drawFerdinand(ferdCanvas.getContext('2d'), 256, 560, false); ferdTex.needsUpdate = true; ferd.scale.set(1.35, 2.95, 1);
-  }, 1400);
+  }, 1500);
 }
 function mixEnding() {
   S.ending = true; S.running = false; document.exitPointerLock && document.exitPointerLock();
   ['prompt', 'touch', 'hint'].forEach(id => $(id).hidden = true);
   story([
     '<b>THE BLUE BUCKET</b>You pour everything in. Energy drink. Malt. Bitters. Gin. You stir with a broken broom handle.',
-    '<b>BEHIND YOU</b>The static rises. Something cold breathes on your neck. It smells of gin and 2019.',
-    '<b>KING FERDINAND</b>"...Is that... skoochies?"',
-    '<b>KING FERDINAND</b>He takes the cup with long, long fingers. He drinks. He finishes it. All of it. For the first time in years.',
+    '<b>BEHIND YOU</b><i>flap. flap. flap.</i> The static rises. The sandals stop right behind you.',
+    '<b>KING FERDINAND (from nowhere)</b>"...Is that... skoochies?"',
+    '<b>THE LEGS</b>They step past you. Right foot first. Then, slowly, with great dignity, they step INTO the bucket.',
+    '<b>THE LEGS</b>They stand there. Soaking. Bubbles rise. Nobody says anything for a long time.',
     '<b>KING FERDINAND</b>"...E... E SWEET!!!"',
-    '<b>THE PARK</b>His ghost legs dissolve into mist. The crown falls into the gutter. He is gone. Either at peace, or passed out. With ghosts it is hard to tell.',
-    '<b>MAMA SKOOCHIES (from inside)</b>"WHO TOUCH MY BUCKET?!"',
+    '<b>THE PARK</b>The legs walk off into the fog, light as air. The sandals stay behind in the bucket. Either he is at peace, or he forgot them. With ghosts it is hard to tell.',
+    '<b>MAMA SKOOCHIES (from inside)</b>"WHO PUT LEG INSIDE MY SKOOCHIES?!"',
   ], () => {
     SFX.win(); ['count', 'bars', 'cross'].forEach(id => $(id).hidden = true);
     const mins = Math.floor(S.time / 60), secs = Math.floor(S.time % 60);
-    $('winP').textContent = S.looks <= 3 ? 'You barely looked at him. The area respects you. Ferdinand respects you. Even the mosquitoes respect you.' : 'You stared at a ghost gang leader more than once. Brave, or stupid. In this area, it is the same thing.';
-    $('winStats').innerHTML = [[`${mins}:${String(secs).padStart(2, '0')}`, 'TIME'], [S.looks, 'TIMES YOU LOOKED AT HIM'], [S.lookTime.toFixed(1) + 's', 'TOTAL STARE TIME'], [Math.round(100 - S.battery) + '%', 'BATTERY USED']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('');
+    $('winP').textContent = S.looks <= 3 ? 'You barely looked at the legs. The area respects you. Ferdinand\'s legs respect you. Even the mosquitoes respect you.' : 'You stared at a dead gang leader\'s legs more than once. Brave, or stupid. In this area, it is the same thing.';
+    $('winStats').innerHTML = [[`${mins}:${String(secs).padStart(2, '0')}`, 'TIME'], [S.looks, 'TIMES YOU SAW THE LEGS'], [S.lookTime.toFixed(1) + 's', 'TOTAL STARE TIME'], [Math.round(100 - S.battery) + '%', 'BATTERY USED']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('');
     $('win').hidden = false;
   });
   SFX.gulp();
@@ -515,7 +570,7 @@ let losT = 0, losClear = false;
 function canSeeFerd() {
   const f = S.f; if (!f.active) return false;
   const dx = f.x - P.x, dz = f.z - P.z, dist = Math.hypot(dx, dz); if (dist > 34) return false;
-  camera.getWorldDirection(v3); v3b.set(dx, 1.4 - camera.position.y, dz).normalize();
+  camera.getWorldDirection(v3); v3b.set(dx, .6 - camera.position.y, dz).normalize();
   const ang = v3.dot(v3b); const half = Math.cos(THREE.MathUtils.degToRad(camera.fov * .5 * Math.max(1, camera.aspect) * .75));
   if (ang < half) return false;
   losT -= 1; if (losT <= 0) { losT = 4; ray.set(camera.position, v3b); ray.far = dist; losClear = ray.intersectObjects(rayMeshes, false).length === 0; }
@@ -567,35 +622,37 @@ function update(dt) {
   else if (near) { pr.hidden = false; pr.textContent = `${isTouch ? 'Tap E' : 'E'} · Pick up ${near.ing.name}`; }
   else pr.hidden = true;
 
-  // --- King Ferdinand AI
-  const all = n >= CFG.ingredients.length;
-  const firstAppear = n === 0 ? 30 : 0;
-  if (!f.active && S.time > (n === 0 ? 25 : 3)) { teleportFerd(26, 32); }
+  // --- King Ferdinand AI (his legs)
+  const D = CFG.ai, agg = DIFF.agg, all = n >= CFG.ingredients.length;
+  if (!f.active && S.time > S.grace) { teleportFerd(D.distBase, D.distBase + 8); f.tpTimer = D.tpBase / agg; }
   const seen = f.active && canSeeFerd();
   const dist = Math.hypot(f.x - P.x, f.z - P.z);
+  let moved = false;
   if (f.active) {
     if (seen) {
-      if (!f.seenFlag) { f.seenFlag = true; S.looks++; SFX.sting(); if (Math.random() < .6) sub(pick(CFG.ferdinandTaunts), 2.2); }
+      if (!f.seenFlag) { f.seenFlag = true; S.looks++; SFX.sting(); if (Math.random() < .5) sub(pick(CFG.ferdinandTaunts), 2.2); }
       S.lookTime += dt;
-      S.fear = clamp(S.fear + dt * (9 + 70 / Math.max(2, dist)), 0, 100);
+      S.fear = clamp(S.fear + dt * agg * (D.fearBase + D.fearNear / Math.max(2.5, dist)), 0, 100);
+      f.tpTimer = Math.max(f.tpTimer, 2.5); // being watched pins him; he can't vanish the moment you look away
     } else {
-      S.fear = clamp(S.fear - dt * 7, 0, 100);
-      const glide = all ? 2.6 : (n === 0 ? .4 : .55 + n * .32);
-      if (dist > 1) { f.x += (P.x - f.x) / dist * glide * dt; f.z += (P.z - f.z) / dist * glide * dt; }
+      S.fear = clamp(S.fear - dt * D.fearRegen, 0, 100);
+      const glide = (all ? D.huntGlide : D.glideBase + n * D.glidePer) * agg;
+      if (dist > 1) { f.x += (P.x - f.x) / dist * glide * dt; f.z += (P.z - f.z) / dist * glide * dt; moved = true; }
       f.tpTimer -= dt;
-      const interval = all ? 4.5 : Math.max(5, 15 - n * 1.4);
       if (f.tpTimer <= 0) {
-        f.tpTimer = interval * rnd(.8, 1.2);
-        const dmin = all ? 5 : Math.max(6, 24 - n * 2.4), dmax = dmin + 6;
-        if (dist > dmin || Math.random() < .35) { teleportFerd(dmin, dmax, Math.random() < .75); SFX.whisper(); }
+        f.tpTimer = (all ? D.huntTp : Math.max(D.tpMin, D.tpBase - n * D.tpPer)) / agg * rnd(.85, 1.2);
+        const dmin = (all ? D.huntDist : Math.max(D.distMin, D.distBase - n * D.distPer)) / Math.sqrt(agg);
+        if (dist > dmin + 2) { teleportFerd(dmin, dmin + 6, Math.random() < .8); SFX.whisper(); }
       }
     }
-    if (dist < 1.5 || S.fear >= 100) { caught(); return; }
+    if (dist < D.catchDist || S.fear >= 100) { caught(); return; }
   }
-  ferd.visible = f.active; ferdAura.visible = f.active;
-  ferd.position.set(f.x + (seen ? rnd(-.03, .03) : 0), 0.15 + Math.sin(S.time * 1.7) * .08, f.z);
-  ferdAura.position.set(f.x, .2, f.z);
-  ferd.material.opacity = .82 + Math.sin(S.time * 13) * .08;
+  // walking frames + the sandal flaps you can hear coming
+  if (moved) { f.stepT -= dt; if (f.stepT <= 0) { f.stepT = .42; f.frame = 1 - f.frame; ferd.material.map = f.frame ? legsTexB : legsTexA; if (dist < 22) SFX.flap(clamp(1 - dist / 22, .05, 1)); } }
+  ferd.visible = f.active; ferdAura.visible = f.active; ferdGlow.visible = f.active; ferdGlow.position.set(f.x, .2, f.z); ferdGlow.material.opacity = .16 + Math.sin(S.time * 3) * .06;
+  ferd.position.set(f.x + (seen ? rnd(-.02, .02) : 0), 0.02, f.z);
+  ferdAura.position.set(f.x, .1, f.z);
+  ferd.material.opacity = .86 + Math.sin(S.time * 13) * .07;
   // static
   let st = 0; if (f.active) { if (seen) st = .04 + clamp((12 - dist) / 12, 0, 1) * .18 + S.fear / 100 * .65; else if (dist < 7) st = .15 * (1 - dist / 7); }
   st = clamp(Math.max(st, S.fear / 160), 0, .95);
@@ -634,9 +691,9 @@ function toggleTorch() { if (!S || !S.running) return; if (S.battery <= 0) { toa
 // ---------------------------------------------------------------- STATIC OVERLAY
 const sc = $('static'), sx = sc.getContext('2d'); const img = sx.createImageData(160, 100);
 function drawStatic() {
-  const lvl = S ? S.staticLvl : 0; sc.style.opacity = lvl.toFixed(3);
+  const lvl = S ? S.staticLvl : 0; sc.style.opacity = (lvl * .85).toFixed(3);
   if (lvl < .02) return;
-  const d = img.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 200 | 0; d[i] = v; d[i + 1] = v * (.8 + Math.random() * .2); d[i + 2] = v * .9; d[i + 3] = 255; }
+  const d = img.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 150 | 0; d[i] = v; d[i + 1] = v * (.8 + Math.random() * .2); d[i + 2] = v * .9; d[i + 3] = 255; }
   sx.putImageData(img, 0, 0);
   if (lvl > .5) { sx.fillStyle = `rgba(180,0,0,${(lvl - .5) * .6})`; sx.fillRect(0, (Math.random() * 100) | 0, 160, 6 + Math.random() * 14); }
 }
@@ -645,7 +702,7 @@ function drawStatic() {
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys[e.code] = true; if (e.repeat) return;
-  if (!$('title').hidden && (e.code === 'Enter' || e.code === 'Space')) { start(); return; }
+  if (!$('title').hidden && (e.code === 'Enter' || e.code === 'Space')) { if (document.activeElement && document.activeElement.classList.contains('dbtn')) return; start(false); return; }
   if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') interact();
   if (e.code === 'KeyF') toggleTorch();
 });
@@ -681,9 +738,14 @@ $('tF').addEventListener('touchstart', e => { e.preventDefault(); toggleTorch();
 $('tR').addEventListener('touchstart', e => { e.preventDefault(); touchRun = true; }, { passive: false });
 $('tR').addEventListener('touchend', () => { touchRun = false; });
 $('story').addEventListener('touchstart', e => { e.preventDefault(); storyNext(); }, { passive: false });
-$('startBtn').addEventListener('click', start);
-$('retryBtn').addEventListener('click', start);
-$('againBtn').addEventListener('click', start);
+$('startBtn').addEventListener('click', () => start(false));
+$('retryBtn').addEventListener('click', () => start(true));
+$('restartBtn').addEventListener('click', () => start(false));
+$('againBtn').addEventListener('click', () => start(false));
+document.querySelectorAll('.dbtn').forEach(b => b.addEventListener('click', () => {
+  DIFF = CFG.difficulty[b.dataset.d]; $('diffNote').textContent = DIFF.note;
+  document.querySelectorAll('.dbtn').forEach(o => { o.classList.toggle('on', o === b); o.setAttribute('aria-checked', o === b ? 'true' : 'false'); });
+}));
 
 // ---------------------------------------------------------------- LOOP
 S = freshState(); setup();
@@ -693,6 +755,7 @@ function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
   if (S.running) update(dt);
   else if (!S.ending && $('title').hidden === false) { camera.rotation.y += dt * .05; } // slow idle pan behind title
+  if (kick.visible) { kickT += dt; const k = Math.min(1.25, .1 + kickT * 5.5); kick.scale.set(k * .73, k, 1); }
   drawStatic();
   renderer.render(scene, camera);
   requestAnimationFrame(frame);

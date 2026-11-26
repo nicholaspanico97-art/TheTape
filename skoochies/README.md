@@ -2,7 +2,7 @@
 
 A first-person 3D horror game set in an abandoned Lagos motor park at 2am. Everything is in one HTML file. It uses Three.js r128 from cdnjs and has no other assets.
 
-The ghost of **King Ferdinand**, a notorious area boss, haunts the park. Find the 8 skoochies ingredients and bring them back to Mama Skoochies' bucket. **Don't look him in the face.** The longer you stare, the more static fills your screen and your fear rises.
+King Ferdinand, a notorious area boss, died with an unfinished cup of skoochies. All that's left of him is **his legs**, still in his sandals, still walking his old motor park. Find the 8 skoochies ingredients and bring them back to Mama Skoochies' bucket. **Don't look at the legs.** The longer you stare, the more static fills your screen and your fear rises. If you hear sandals going *flap, flap* behind you, he's close.
 
 ## Controls
 
@@ -17,9 +17,21 @@ The ghost of **King Ferdinand**, a notorious area boss, haunts the park. Find th
 ## How it plays
 
 - Each run hides the 8 ingredients at a random 8 of the 15 landmarks: the danfo graveyard, container yard, mechanic shed, crusade tent, water tank, gen house, almond tree, football pitch, bus stop, tyre mountain, burnt car, public toilet, billboard, suya spot and beer parlour.
-- Ferdinand teleports closer and moves faster with every ingredient you pick up. Once you have all 8, he hunts you all the way back to the joint.
-- You lose if he touches you or if your fear bar fills from staring at him.
+- The legs teleport closer and move faster with every ingredient you pick up. Once you have all 8, they hunt you all the way back to the joint.
+- You lose if they reach you (you get a sandal to the face) or if your fear bar fills from staring.
+
+## Difficulty
+
+Pick Easy, Normal or Hard on the title screen. The tuning is meant to be hard but fair, so everyone can reach the ending:
+
+- The legs never glide faster than you walk. Even in the final hunt on Hard they're slightly slower, so a moving player can always get away. You get caught by stopping, getting cornered, or staring.
+- They only teleport to close the distance. They never appear right beside you, and on Normal they come no closer than about 8m (7m in the final hunt).
+- Right after you look away they can't vanish at once, and you hear the slipper flaps before they reach you.
+- On Normal, staring from about 7m fills the fear bar in roughly 12 seconds. It drains when you look away.
+- If you're caught, **Try again** keeps the ingredients you already found. **Start over** gives a fresh run.
+
+All the numbers are in `CFG.ai` and `CFG.difficulty`.
 
 ## Editing
 
-The `CFG` block at the top of the script holds the ingredient names and descriptions, plus Ferdinand's lines (one per pickup, and random taunts). Change them there.
+The `CFG` block at the top of the script holds the ingredient names and descriptions, Ferdinand's lines (one per pickup, and random taunts), and the difficulty tuning. Change them there.
