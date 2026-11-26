@@ -13,12 +13,25 @@ King Ferdinand, a notorious area boss, died with an unfinished cup of skoochies.
 | Run | Shift | RUN button |
 | Torch | F | TORCH button |
 | Pick up / mix / continue | E, Space or click | E button |
+| Shake off a reply guy | Arrow keys (or WASD) | Flick the joystick |
 
 ## How it plays
 
 - Each run hides the 8 ingredients at a random 8 of the 15 landmarks: the danfo graveyard, container yard, mechanic shed, crusade tent, water tank, gen house, almond tree, football pitch, bus stop, tyre mountain, burnt car, public toilet, billboard, suya spot and beer parlour.
 - The legs teleport closer and move faster with every ingredient you pick up. Once you have all 8, they hunt you all the way back to the joint.
 - You lose if they reach you (you get a sandal to the face) or if your fear bar fills from staring.
+
+## Reply guys
+
+Every 45 to 75 seconds a crypto "reply guy" pops up in front of you, begging for USDT, shilling $SKOOCH, or asking for "just gas fee". You're frozen until you hit his arrow combo. On phone you flick the joystick in each direction. Wrong presses don't count but cost you time, and **the legs keep coming while you're stuck**. Reply guys only appear when the legs are at least 12m away.
+
+| Difficulty | Arrows per reply guy |
+|---|---|
+| Easy | 2 |
+| Normal | 4 |
+| Hard | 6 |
+
+Names, lines, exit lines and timing are in `CFG.replyGuys`. The combo length is the `qte` value in `CFG.difficulty`.
 
 ## Difficulty
 

@@ -81,6 +81,22 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
 .dbtn.on{background:var(--neon);color:#0b0d07;border-color:var(--neon)}
 .dbtn:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
 .dnote{font:12px var(--body);color:var(--dim);margin-top:-8px}
+#rg{left:50%;bottom:calc(52px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(420px,calc(100vw - 32px));z-index:7}
+.rgcard{background:#0f1116;border:1px solid #2c3140;border-radius:14px;padding:12px 14px;box-shadow:0 10px 40px rgba(0,0,0,.7);animation:rgin .25s ease-out}
+@keyframes rgin{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+.rghead{display:flex;gap:10px;align-items:center}
+.rgav{width:38px;height:38px;border-radius:50%;flex:none;background:radial-gradient(circle at 35% 40%,#ff2a2a 0 3px,transparent 4px),radial-gradient(circle at 65% 40%,#ff2a2a 0 3px,transparent 4px),#6b4a2f;box-shadow:0 0 0 2px #f7931a}
+.rghead b{display:block;font:800 14px var(--body);color:var(--ink)}
+.rghead span{font:12px var(--body);color:var(--dim)}
+#rgText{font:15px/1.4 var(--body);margin:8px 0 10px;color:var(--ink);min-height:42px}
+.rglbl{font:800 10px var(--body);letter-spacing:.18em;color:var(--blood);margin-bottom:6px}
+.rgseq{display:flex;gap:6px;flex-wrap:wrap}
+.rgseq i{font:800 20px/1 var(--body);font-style:normal;width:42px;height:42px;display:grid;place-items:center;border-radius:8px;background:#1a1d24;border:1px solid #2e3340;color:#6c7080}
+.rgseq i.cur{background:#f5f2e8;color:#0b0d07;border-color:#fff;transform:scale(1.08)}
+.rgseq i.done{background:var(--neon);color:#0b0d07;border-color:var(--neon)}
+.rgseq i.bad{background:var(--blood);color:#fff;border-color:var(--blood)}
+.rgfoot{font:600 11px var(--body);color:var(--dim);margin-top:8px;letter-spacing:.04em}
+@media (max-width:700px){ #rg{bottom:calc(170px + env(safe-area-inset-bottom,0px))} #list{display:none} #count{min-width:0} #toast{top:calc(118px + env(safe-area-inset-top,0px))} }
 #loading{font:600 13px var(--body);color:var(--dim)}
 @media (max-width:700px){ #count{min-width:150px;padding:8px 10px} #list{font-size:11px} #bars{width:130px} #sub{font-size:16px;bottom:calc(170px + env(safe-area-inset-bottom,0px))} #hint{display:none} }
 @media (prefers-reduced-motion:reduce){ #redflash{transition:none} }
@@ -101,7 +117,16 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
 <div id="prompt" class="ui" hidden></div>
 <div id="sub" class="ui"><b>KING FERDINAND</b><span id="subT"></span></div>
 <div id="toast" class="ui"><strong id="toastT"></strong><span id="toastS"></span></div>
-<div id="hint" class="ui" hidden>Click to look around · WASD move · Shift run · F torch · E pick up · Don't stare at the legs</div>
+<div id="hint" class="ui" hidden>Click to look around · WASD move · Shift run · F torch · E pick up · Arrows: shake off reply guys · Don't stare at the legs</div>
+<div id="rg" class="ui" hidden role="dialog" aria-live="assertive">
+  <div class="rgcard">
+    <div class="rghead"><div class="rgav"></div><div><b id="rgName"></b><span id="rgHandle"></span></div></div>
+    <p id="rgText"></p>
+    <div class="rglbl">REPLY GUY · YOU'RE STUCK. IGNORE HIM:</div>
+    <div class="rgseq" id="rgSeq"></div>
+    <div class="rgfoot" id="rgFoot"></div>
+  </div>
+</div>
 <div id="touch" class="ui" hidden>
   <div id="lookpad"></div>
   <div id="stick"><div id="knob"></div></div>
@@ -123,6 +148,7 @@ html,body{height:100%;margin:0;background:var(--void);color:var(--ink);font-fami
       <kbd>SHIFT</kbd><span>Run</span>
       <kbd>F</kbd><span>Phone torch</span>
       <kbd>E / CLICK</kbd><span>Pick up ingredient</span>
+      <kbd>ARROWS</kbd><span>Shake off reply guys</span>
     </div>
     <p class="lore" style="font-size:13px;color:var(--dim)">Rule of the area: <b style="color:var(--blood)">no look the legs.</b> The longer you stare, the more the static takes you. Listen for the <em>flap flap</em> of his sandals. Headphones recommended.</p>
     <div class="diff" role="radiogroup" aria-label="Difficulty"><button class="dbtn" id="dEasy" data-d="easy" role="radio" aria-checked="false">EASY</button><button class="dbtn on" id="dNormal" data-d="normal" role="radio" aria-checked="true">NORMAL</button><button class="dbtn" id="dHard" data-d="hard" role="radio" aria-checked="false">HARD</button></div>
@@ -180,9 +206,16 @@ const CFG = {
   ferdinandTaunts: ['*flap... flap... flap...*', 'AREA!!!', 'Who be that?!', 'I smell gin...', 'Ferdinand never die! Na only my body comot.', 'Na only my leg remain, but e reach to catch you.', 'These sandals na original Aba make. Dem no dey tear.', 'This na my park.', 'Oya come here...'],
   // How aggressive the legs are on each difficulty. agg scales his speed, teleports and how fast staring fills your fear.
   difficulty: {
-    easy:   { agg: .7,   note: 'Slower legs, forgiving stares. For people who came for the story.' },
-    normal: { agg: 1,    note: 'Hard but fair. If the legs catch you, you can retry and keep your ingredients.' },
-    hard:   { agg: 1.35, note: 'The legs dey vex. Faster, closer, less forgiving.' },
+    easy:   { agg: .7,   qte: 2, note: 'Slower legs, forgiving stares, short reply-guy combos. For people who came for the story.' },
+    normal: { agg: 1,    qte: 4, note: 'Hard but fair. If the legs catch you, you can retry and keep your ingredients.' },
+    hard:   { agg: 1.35, qte: 6, note: 'The legs dey vex. Faster, closer, and reply guys with long combos.' },
+  },
+  // Reply guys: pop up in front of you begging for crypto. You're frozen until you hit the arrow combo (qte per difficulty).
+  replyGuys: {
+    firstAfter: 30, gapMin: 45, gapMax: 75, minLegsDist: 12,
+    who: [['Tunde.eth', '@tunde_web3'], ['Chidi | Web3 | NFA', '@chidi_100x'], ['SatoshiOfSurulere', '@satoshi_surulere'], ['Emeka 🚀', '@emeka_moonboy'], ['Kunle (Not Financial Advice)', '@kunle_nfa'], ['BigWhaleFromIkeja', '@ikeja_whale']],
+    lines: ['gm ser 🌅 quick one', 'Bro you get small USDT? I go pay you back Monday', 'Have you heard of $SKOOCH? Utility token for skoochies. Presale dey go on', 'Na only $50 to join my signal group', 'Ser this is a once in a lifetime opportunity', 'Abeg check your DM 🙏', 'WAGMI my guy. We all go make it', 'My uncle na Binance staff, trust me', 'Send 0.001 BTC make I show you something', 'Why you no dey reply? I see say you online', 'Na 10x by Friday. 100x by Sunday service', 'You fit lend me gas fee? Just gas fee'],
+    exits: ['...ok ser. ngmi.', 'Blocked?? In this economy??', 'Fine. When $SKOOCH moon, no beg me.', 'I go screenshot this.', 'Ok but follow back at least'],
   },
   // Tuning (Normal). The legs never glide faster than you walk (3.3 m/s), and only teleport to close distance, never right beside you.
   ai: { grace: 20, retryGrace: 10, catchDist: 1.2, glideBase: .45, glidePer: .2, huntGlide: 2.2, tpBase: 16, tpPer: 1.3, tpMin: 6, huntTp: 6, distBase: 26, distPer: 2.3, distMin: 8, huntDist: 7, fearBase: 6, fearNear: 45, fearRegen: 11 },
@@ -425,6 +458,27 @@ const soleC = document.createElement('canvas'); soleC.width = 320; soleC.height 
 const kick = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(soleC), transparent: true, depthTest: false, fog: false }));
 kick.renderOrder = 999; kick.visible = false; scene.add(kick); let kickT = 0;
 let DIFF = CFG.difficulty.normal;
+function drawReplyGuy(g, w, h) {
+  g.clearRect(0, 0, w, h); const cx = w / 2;
+  g.fillStyle = '#1f2b44'; g.fillRect(cx - 34, h * .58, 30, h * .38); g.fillRect(cx + 4, h * .58, 30, h * .38); // jeans
+  g.fillStyle = '#f2f2f2'; g.fillRect(cx - 38, h * .955, 36, h * .04); g.fillRect(cx + 2, h * .955, 36, h * .04); // white sneakers
+  g.fillStyle = '#16171b'; g.beginPath(); g.moveTo(cx - 56, h * .24); g.quadraticCurveTo(cx, h * .19, cx + 56, h * .24); g.lineTo(cx + 50, h * .6); g.lineTo(cx - 50, h * .6); g.fill(); // hoodie
+  g.fillStyle = '#f7931a'; g.font = 'bold 22px Impact, sans-serif'; g.textAlign = 'center'; g.fillText('WAGMI', cx, h * .42);
+  g.fillStyle = '#16171b'; g.fillRect(cx + 40, h * .25, 22, h * .2); g.fillRect(cx + 22, h * .4, 40, 18); // arm up holding phone
+  g.fillStyle = '#16171b'; g.fillRect(cx - 62, h * .25, 20, h * .3);
+  g.fillStyle = '#111'; g.fillRect(cx + 10, h * .33, 30, 50); g.fillStyle = '#7fd4ff'; g.fillRect(cx + 13, h * .335, 24, 42); // phone
+  g.fillStyle = '#2ecc71'; g.beginPath(); g.moveTo(cx + 15, h * .395); g.lineTo(cx + 22, h * .38); g.lineTo(cx + 28, h * .386); g.lineTo(cx + 35, h * .355); g.lineTo(cx + 35, h * .41); g.lineTo(cx + 15, h * .41); g.fill(); // chart up only
+  g.fillStyle = '#5c3d26'; g.beginPath(); g.arc(cx, h * .13, 30, 0, 7); g.fill(); // head
+  g.fillStyle = '#d32f2f'; g.beginPath(); g.ellipse(cx, h * .085, 32, 14, 0, Math.PI, 0); g.fill(); g.fillRect(cx - 32, h * .08, 64, 8); g.fillRect(cx - 44, h * .085, 16, 6); // cap backwards
+  g.strokeStyle = '#ff2a2a'; g.lineWidth = 4; g.shadowColor = '#ff0000'; g.shadowBlur = 14; // laser eyes
+  for (const sx of [-11, 11]) { g.beginPath(); g.moveTo(cx + sx, h * .13); g.lineTo(cx + sx * 6, h * .13 + 70); g.stroke(); g.fillStyle = '#fff'; g.beginPath(); g.arc(cx + sx, h * .13, 4, 0, 7); g.fill(); }
+  g.shadowBlur = 0; g.fillStyle = '#111'; g.fillRect(cx - 10, h * .17, 20, 4); // smug mouth
+}
+const rgC = document.createElement('canvas'); rgC.width = 256; rgC.height = 512; drawReplyGuy(rgC.getContext('2d'), 256, 512);
+const rgSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(rgC), transparent: true, fog: true }));
+rgSprite.center.set(.5, 0); rgSprite.scale.set(.9, 1.8, 1); rgSprite.visible = false; scene.add(rgSprite);
+const rgGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x7fd4ff, transparent: true, opacity: .5, depthWrite: false, blending: THREE.AdditiveBlending }));
+rgGlow.scale.set(1.6, 1.6, 1); rgGlow.visible = false; scene.add(rgGlow);
 
 // ---------------------------------------------------------------- AUDIO
 const A = { ok: false };
@@ -460,6 +514,10 @@ const SFX = {
   cricket() { for (let i = 0; i < 3; i++) tone(4400, .03, 'sine', .015, 0, i * .06); },
   click() { tone(1200, .03, 'square', .05); },
   flap(v) { noise(.05, 'highpass', 1700, .32 * v); tone(150, .05, 'square', .05 * v); noise(.04, 'highpass', 2200, .2 * v, .07); },
+  notif() { tone(1318, .09, 'sine', .14); tone(1760, .16, 'sine', .12, 0, .09); },
+  qteOk() { tone(880 + Math.random() * 60, .06, 'square', .06); },
+  qteBad() { tone(140, .18, 'sawtooth', .12); },
+  blocked() { noise(.3, 'highpass', 1500, .25); tone(600, .25, 'triangle', .1, 1400); },
   thump() { tone(55, .4, 'sine', .9, 30); noise(.2, 'lowpass', 300, .8); },
   gulp() { for (let i = 0; i < 4; i++) tone(180, .12, 'sine', .3, 90, i * .25); },
   win() { [392, 494, 587, 784, 988].forEach((f, i) => tone(f, .6, 'triangle', .12, 0, i * .12)); },
@@ -473,23 +531,24 @@ function freshState() {
   return {
     running: false, collected: 0, items: [], battery: 100, stamina: 100, fear: 0, torch: true, time: 0,
     f: { x: 0, z: -60, active: false, tpTimer: 14, seenFlag: false, stepT: 0, frame: 0 }, grace: CFG.ai.grace,
+    rg: { next: CFG.replyGuys.firstAfter, active: false, seq: [], i: 0, armed: true }, blocked: 0,
     staticLvl: 0, looks: 0, lookTime: 0, story: null, ending: false, heart: 0, cricket: 2, subT: 0, toastT: 0, flashT: 0, taunt: 9,
   };
 }
 function setup(keep) {
-  const prev = S ? S.items : null, prevLooks = S ? S.looks : 0, prevTime = S ? S.time : 0;
+  const prev = S ? S.items : null, prevLooks = S ? S.looks : 0, prevTime = S ? S.time : 0, prevBlocked = S ? S.blocked : 0;
   S && S.items.forEach(it => scene.remove(it.mesh));
   S = freshState();
   P.x = 0; P.z = 3; P.yaw = 0; P.pitch = 0;
   if (keep && prev && prev.length) {
     S.items = prev.map(it => { const mesh = makeItem(it.ing); mesh.position.set(it.spot.x, .55, it.spot.z); if (!it.got) scene.add(mesh); return { ing: it.ing, mesh, spot: it.spot, got: it.got }; });
-    S.collected = S.items.filter(it => it.got).length; S.grace = CFG.ai.retryGrace; S.looks = prevLooks; S.time = prevTime;
+    S.collected = S.items.filter(it => it.got).length; S.grace = CFG.ai.retryGrace; S.looks = prevLooks; S.time = prevTime; S.blocked = prevBlocked; S.rg.next = 20;
   } else {
     const spots = SPOTS.slice().sort(() => Math.random() - .5).slice(0, CFG.ingredients.length);
     S.items = CFG.ingredients.map((ing, i) => { const sp = spots[i]; const mesh = makeItem(ing); mesh.position.set(sp.x, .55, sp.z); scene.add(mesh); return { ing, mesh, spot: sp, got: false }; });
   }
   $('list').innerHTML = CFG.ingredients.map((ing, i) => `<li id="li${i}">${ing.name}</li>`).join('');
-  ferd.visible = false; ferdAura.visible = false; ferdGlow.visible = false;
+  ferd.visible = false; ferdAura.visible = false; ferdGlow.visible = false; endReplyGuy(false);
   updateHud();
 }
 
@@ -522,7 +581,7 @@ function start(keep) {
 function lockPointer() { if (isTouch) return; try { const p = renderer.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function caught() {
   if (!S.running || S.ending) return;
-  S.running = false; SFX.scare(); SFX.thump();
+  S.running = false; SFX.scare(); SFX.thump(); endReplyGuy(false);
   ferd.visible = false; ferdAura.visible = false; ferdGlow.visible = false;
   P.pitch = 0; camera.rotation.set(0, P.yaw, 0); const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
   kick.position.set(P.x + dir.x * .9, 1.5, P.z + dir.z * .9); kick.scale.set(.1, .14, 1); kick.visible = true; kickT = 0;
@@ -557,10 +616,46 @@ function mixEnding() {
     SFX.win(); ['count', 'bars', 'cross'].forEach(id => $(id).hidden = true);
     const mins = Math.floor(S.time / 60), secs = Math.floor(S.time % 60);
     $('winP').textContent = S.looks <= 3 ? 'You barely looked at the legs. The area respects you. Ferdinand\'s legs respect you. Even the mosquitoes respect you.' : 'You stared at a dead gang leader\'s legs more than once. Brave, or stupid. In this area, it is the same thing.';
-    $('winStats').innerHTML = [[`${mins}:${String(secs).padStart(2, '0')}`, 'TIME'], [S.looks, 'TIMES YOU SAW THE LEGS'], [S.lookTime.toFixed(1) + 's', 'TOTAL STARE TIME'], [Math.round(100 - S.battery) + '%', 'BATTERY USED']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('');
+    $('winStats').innerHTML = [[`${mins}:${String(secs).padStart(2, '0')}`, 'TIME'], [S.looks, 'TIMES YOU SAW THE LEGS'], [S.lookTime.toFixed(1) + 's', 'TOTAL STARE TIME'], [S.blocked, 'REPLY GUYS BLOCKED'], [Math.round(100 - S.battery) + '%', 'BATTERY USED']].map(([b, l]) => `<div><b>${b}</b><span>${l}</span></div>`).join('');
     $('win').hidden = false;
   });
   SFX.gulp();
+}
+
+// ---------------------------------------------------------------- REPLY GUYS
+const ARROW = { U: '↑', D: '↓', L: '←', R: '→' };
+function spawnReplyGuy() {
+  const dir = new THREE.Vector3(); camera.getWorldDirection(dir); dir.y = 0; dir.normalize();
+  for (const d of [2.2, 1.7]) {
+    const x = P.x + dir.x * d, z = P.z + dir.z * d;
+    if (collide(x, z, .3)) continue;
+    const R = CFG.replyGuys, who = pick(R.who), n = DIFF.qte;
+    S.rg = { ...S.rg, active: true, seq: Array.from({ length: n }, () => pick(['U', 'D', 'L', 'R'])), i: 0, armed: false, lines: R.lines.slice().sort(() => Math.random() - .5) };
+    rgSprite.position.set(x, 0, z); rgSprite.visible = true; rgGlow.position.set(x + dir.z * .2, 1.05, z - dir.x * .2); rgGlow.visible = true;
+    $('rgName').textContent = who[0]; $('rgHandle').textContent = `${who[1]} · replying to you`;
+    $('rgText').textContent = S.rg.lines[0];
+    $('rgFoot').textContent = isTouch ? 'Flick the joystick in each direction. The legs are still coming.' : 'Hit the arrow keys (or WASD). The legs are still coming.';
+    renderSeq(); $('rg').hidden = false; $('prompt').hidden = true; SFX.notif();
+    return true;
+  }
+  return false;
+}
+function renderSeq(bad) {
+  $('rgSeq').innerHTML = S.rg.seq.map((d, k) => `<i class="${k < S.rg.i ? 'done' : k === S.rg.i ? (bad ? 'cur bad' : 'cur') : ''}">${ARROW[d]}</i>`).join('');
+}
+function qteInput(d) {
+  const rg = S.rg; if (!rg.active) return;
+  if (d === rg.seq[rg.i]) {
+    rg.i++; SFX.qteOk();
+    if (rg.i >= rg.seq.length) { endReplyGuy(true); return; }
+    $('rgText').textContent = rg.lines[rg.i % rg.lines.length]; renderSeq();
+  } else { SFX.qteBad(); renderSeq(true); setTimeout(() => S.rg.active && renderSeq(), 220); }
+}
+function endReplyGuy(won) {
+  if (!S) return;
+  const was = S.rg.active; S.rg.active = false; if (was) S.rg.next = rnd(CFG.replyGuys.gapMin, CFG.replyGuys.gapMax);
+  rgSprite.visible = false; rgGlow.visible = false; $('rg').hidden = true;
+  if (won && was) { S.blocked++; SFX.blocked(); toast('BLOCKED', pick(CFG.replyGuys.exits), 2.4); }
 }
 
 // ---------------------------------------------------------------- UPDATE
@@ -594,6 +689,14 @@ function update(dt) {
   let ix = 0, iz = 0;
   if (keys.KeyW || keys.ArrowUp) iz -= 1; if (keys.KeyS || keys.ArrowDown) iz += 1; if (keys.KeyA || keys.ArrowLeft) ix -= 1; if (keys.KeyD || keys.ArrowRight) ix += 1;
   if (stick.active) { ix = stick.x; iz = stick.y; }
+  if (S.rg.active) {
+    if (stick.active || !S.rg.armed) { const m = Math.hypot(stick.x, stick.y); if (m < .3) S.rg.armed = true; else if (m > .65 && S.rg.armed) { S.rg.armed = false; qteInput(Math.abs(stick.x) > Math.abs(stick.y) ? (stick.x > 0 ? 'R' : 'L') : (stick.y > 0 ? 'D' : 'U')); } }
+    ix = 0; iz = 0; rgSprite.position.y = Math.abs(Math.sin(S.time * 6)) * .05;
+  } else if (!S.story) {
+    S.rg.next -= dt;
+    const fd = S.f.active ? Math.hypot(S.f.x - P.x, S.f.z - P.z) : 99;
+    if (S.rg.next <= 0) { if (fd > CFG.replyGuys.minLegsDist && !S.atBucket && spawnReplyGuy()) { } else S.rg.next = 3; }
+  }
   const mag = Math.hypot(ix, iz); const moving = mag > .15;
   const run = (keys.ShiftLeft || keys.ShiftRight || touchRun) && moving && S.stamina > 2;
   S.stamina = clamp(S.stamina + (run ? -22 : 13) * dt, 0, 100);
@@ -618,7 +721,8 @@ function update(dt) {
   const atBucket = n >= CFG.ingredients.length && Math.hypot(P.x - 1.6, P.z - 7.6) < 2.6;
   S.near = near; S.atBucket = atBucket;
   const pr = $('prompt');
-  if (atBucket) { pr.hidden = false; pr.textContent = `${isTouch ? 'Tap E' : 'E'} · Mix the skoochies`; }
+  if (S.rg.active) pr.hidden = true;
+  else if (atBucket) { pr.hidden = false; pr.textContent = `${isTouch ? 'Tap E' : 'E'} · Mix the skoochies`; }
   else if (near) { pr.hidden = false; pr.textContent = `${isTouch ? 'Tap E' : 'E'} · Pick up ${near.ing.name}`; }
   else pr.hidden = true;
 
@@ -675,7 +779,7 @@ function update(dt) {
 }
 function interact() {
   if (S && S.story) { storyNext(); return; }
-  if (!S || !S.running) return;
+  if (!S || !S.running || S.rg.active) return;
   if (S.atBucket) { mixEnding(); return; }
   const it = S.near; if (!it) return;
   it.got = true; scene.remove(it.mesh); S.collected++; SFX.pickup(); updateHud();
@@ -702,6 +806,7 @@ function drawStatic() {
 addEventListener('keydown', e => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   keys[e.code] = true; if (e.repeat) return;
+  if (S && S.running && S.rg.active) { const d = { ArrowUp: 'U', KeyW: 'U', ArrowDown: 'D', KeyS: 'D', ArrowLeft: 'L', KeyA: 'L', ArrowRight: 'R', KeyD: 'R' }[e.code]; if (d) qteInput(d); return; }
   if (!$('title').hidden && (e.code === 'Enter' || e.code === 'Space')) { if (document.activeElement && document.activeElement.classList.contains('dbtn')) return; start(false); return; }
   if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') interact();
   if (e.code === 'KeyF') toggleTorch();
@@ -761,5 +866,5 @@ function frame(t) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__S = () => S; window.__P = P;
+window.__S = () => S; window.__P = P; window.__stick = stick;
 </script>
